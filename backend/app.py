@@ -11,6 +11,9 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from linkedinparser import LinkedInJobFetcher
 import re
+from crossplatformdetect.cross import cross_platform_search
+
+
 
 # -------------------- Flask App Setup --------------------
 app = Flask(__name__)
@@ -49,22 +52,28 @@ def preprocess_text(text):
 def clean_job_title(title):
     return re.sub(r"\(.*?\)|\[.*?\]", "", title).strip()
 
-def fetch_jobs(job_title, days=30, results_per_page=20, country="in"):
-    print(f"[LOG] Fetching jobs from Adzuna for title: '{job_title}'")
-    if not job_title or job_title.strip() == "":
-        print("[LOG] No job title provided to fetch jobs.")
+def fetch_jobs(job_title="", keywords=None, days=30, results_per_page=50, country="in"):
+    print(f"[LOG] Fetching jobs from Adzuna for title: '{job_title}', keywords: {keywords}")
+    if not job_title and not keywords:
+        print("[LOG] No job title or keywords provided to fetch jobs.")
         return []
 
     query = job_title.strip()
     url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
+
+    # Build search params
     params = {
         "app_id": APP_ID,
         "app_key": APP_KEY,
         "results_per_page": results_per_page,
-        "what": query,
         "max_days_old": days,
         "content-type": "application/json"
     }
+
+    if query:
+        params["what"] = query
+    if keywords:
+        params["what_or"] = " OR ".join([kw for kw in keywords if len(kw) > 2])
 
     try:
         response = requests.get(url, params=params)
@@ -91,6 +100,20 @@ def fetch_jobs(job_title, days=30, results_per_page=20, country="in"):
                 print(f"[ERROR] Parsing job date failed: {e}")
     print(f"[LOG] {len(recent_jobs)} recent jobs after filtering by date")
     return recent_jobs
+
+from rake_nltk import Rake
+
+def extract_keywords_from_description(description, top_n=10):
+    """
+    Extract important keywords/phrases from job description using RAKE.
+    """
+    rake = Rake()  # Uses NLTK stopwords + phrase detection
+    rake.extract_keywords_from_text(description)
+    ranked_phrases = rake.get_ranked_phrases()
+    return ranked_phrases[:top_n]
+
+
+
 
 def find_similar_jobs(user_description, jobs, threshold=0.10):
     print("[LOG] Calculating similarity with fetched jobs...")
@@ -130,11 +153,15 @@ def find_similar_jobs(user_description, jobs, threshold=0.10):
 def temporal_analysis_core(title, description):
     print("[LOG] Starting temporal analysis...")
     job_title = clean_job_title(title)
-    if not job_title:
-        print("[ERROR] No job title provided for temporal analysis.")
-        return {"error": "No job title provided for temporal analysis."}
 
-    jobs = fetch_jobs(job_title=job_title, days=7)
+    # ✅ Extract keywords from description
+    desc_keywords = extract_keywords_from_description(description)
+
+    if not job_title and not desc_keywords:
+        print("[ERROR] No job title or description keywords provided for temporal analysis.")
+        return {"error": "No job title or description keywords provided for temporal analysis."}
+
+    jobs = fetch_jobs(job_title=job_title, keywords=desc_keywords)
     similar_jobs = find_similar_jobs(description, jobs, threshold=0.10)
 
     from collections import Counter
@@ -154,6 +181,7 @@ def temporal_analysis_core(title, description):
         "similar_jobs": similar_jobs,
         "chart_data": chart_data
     }
+
 
 # @app.route("/api/temporal-analysis", methods=["POST"])
 # def temporal_analysis():
@@ -280,6 +308,30 @@ def get_metrics():
             return jsonify(data) 
     else: 
         return jsonify({"error": "Results file not found"}), 404
+    
+
+@app.route("/api/cross-platform", methods=["POST"])
+def cross_platform():
+    data = request.get_json()
+    print("✅ Cross-platform request received:", data)
+
+    title = data.get("title")
+    description = data.get("description")
+
+    if not title or not description:
+        return jsonify({
+            "results": [],
+            "error": "Missing title or description"
+        }), 400
+
+    results = cross_platform_search(
+        title=title,
+        description=description
+    )
+
+    return jsonify({
+        "results": results
+    })
 
 # -------------------- Run App --------------------
 if __name__ == '__main__':

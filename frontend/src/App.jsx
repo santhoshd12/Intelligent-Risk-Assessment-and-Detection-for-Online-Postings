@@ -1,14 +1,23 @@
-import { useState } from "react";
+// src/App.jsx
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar/Navbar";
 import LandingPage from "./components/LandingPage/LandingPage";
 import HomePage from "./components/HomePage/HomePage";
 import AnalysisPage from "./components/AnalysisPage/AnalysisPage";
 import ResultsPage from "./components/ResultPage/ResultsPage";
+import LoginPage from "./components/LoginPage/LoginPage";
+import SignupPage from "./components/SignUp/SignUpPage";
+import { collection, addDoc, Timestamp } from "firebase/firestore";
+import { db, auth } from "./firebaseConfig";
+import { onAuthStateChanged } from "firebase/auth";
+import CrossPlatformResults from "./components/CrossPlatform/CrossPlatformResults";
+
 
 const App = () => {
-  const [currentPage, setCurrentPage] = useState("landing"); // start from landing
-  const [jobText, setJobText] = useState(""); // single text field
+  const [jobText, setJobText] = useState("");
   const [prediction, setPrediction] = useState(null);
+  const [user, setUser] = useState(null);
 
   // Example stats
   const trainingStats = {
@@ -36,76 +45,61 @@ const App = () => {
     { feature: "Requirements", importance: 0.16 },
   ];
 
-  // Send pasted job text to backend and get prediction
-  const analyzeJob = async () => {
-    try {
-      if (!jobText.trim()) {
-        alert("Please paste a job posting before analyzing.");
-        return;
-      }
-
-      const payload = { text: jobText };
-
-      console.log("Sending to backend:", payload);
-
-      const response = await fetch("http://localhost:5000/api/predict", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error("Backend error:", errorData);
-        alert("Backend error: " + (errorData.error || "Unknown error"));
-        return;
-      }
-
-      const result = await response.json();
-      setPrediction(result);
-      setCurrentPage("results");
-    } catch (error) {
-      console.error("Error while analyzing job:", error);
-      alert("Failed to analyze the job. Try again.");
-    }
-  };
+  // Monitor Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
 
   return (
-    <div>
-      <Navbar currentPage={currentPage} setCurrentPage={setCurrentPage} />
-
-      {currentPage === "landing" && (
-        <LandingPage setCurrentPage={setCurrentPage} />
-      )}
-
-      {currentPage === "home" && (
-        <HomePage
-          trainingStats={trainingStats}
-          distributionData={distributionData}
-          modelMetrics={modelMetrics}
-          featureImportance={featureImportance}
+    <Router>
+      <Navbar user={user} />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route
+          path="/home"
+          element={
+            <HomePage
+              trainingStats={trainingStats}
+              distributionData={distributionData}
+              modelMetrics={modelMetrics}
+              featureImportance={featureImportance}
+            />
+          }
         />
-      )}
-
-      {currentPage === "analyze" && (
-        <AnalysisPage
-          jobText={jobText}
-          setJobText={setJobText}
-          analyzeJob={analyzeJob}
+        <Route
+          path="/analyze"
+          element={
+            <AnalysisPage
+              user={user}
+              jobText={jobText}
+              setJobText={setJobText}
+              prediction={prediction}
+              setPrediction={setPrediction}
+            />
+          }
         />
-      )}
-
-      {currentPage === "results" && (
-        <ResultsPage
-          prediction={prediction}
-          jobText={jobText}
-          setCurrentPage={setCurrentPage}
-          setPrediction={setPrediction}
+        <Route
+          path="/results"
+          element={
+            <ResultsPage
+              prediction={prediction}
+              jobText={jobText}
+              setPrediction={setPrediction}
+            />
+          }
         />
-      )}
-    </div>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+<Route
+  path="/cross-platform"
+  element={<CrossPlatformResults />}
+/>
+
+      </Routes>
+    </Router>
   );
 };
 

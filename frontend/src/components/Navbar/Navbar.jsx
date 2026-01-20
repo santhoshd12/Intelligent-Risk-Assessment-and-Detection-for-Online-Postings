@@ -1,34 +1,47 @@
-import { Home, Search, AlertTriangle } from "lucide-react";
-import './Navbar.css';
+// src/components/Navbar/Navbar.jsx
+import { Link, useNavigate } from "react-router-dom";
+import { auth } from "../../firebaseConfig";
+import { signOut } from "firebase/auth";
+import "./Navbar.css";
 
-const Navbar = ({ currentPage, setCurrentPage }) => {
+export default function Navbar({ user }) {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      navigate("/login");
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+  };
+
   return (
     <nav className="navbar">
-      <div className="navbar-container">
-        {/* Brand */}
-        <div className="navbar-brand">
-          <AlertTriangle className="navbar-icon" />
-          <span className="navbar-title">JobGuard AI</span>
-        </div>
+      <div className="nav-left">
+        <Link to="/" className="brand">
+          RiskDetect
+        </Link>
+        <Link to="/home">Home</Link>
+        {user && <Link to="/analyze">Analyze</Link>}
+      </div>
 
-        {/* Links */}
-        <div className="navbar-links">
-          <button
-            onClick={() => setCurrentPage("home")}
-            className={`nav-link ${currentPage === "home" ? "active" : ""}`}
-          >
-            <Home className="nav-icon" /> Home
+      <div className="nav-right">
+        {user ? (
+          <button className="logout-btn" onClick={handleLogout}>
+            Logout
           </button>
-          <button
-            onClick={() => setCurrentPage("analyze")}
-            className={`nav-link ${currentPage === "analyze" ? "active" : ""}`}
-          >
-            <Search className="nav-icon" /> Analyze Job
-          </button>
-        </div>
+        ) : (
+          <>
+            <Link to="/login" className="auth-link">
+              Login
+            </Link>
+            <Link to="/signup" className="auth-link signup">
+              Signup
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   );
-};
-
-export default Navbar;
+}

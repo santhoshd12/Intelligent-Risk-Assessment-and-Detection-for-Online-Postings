@@ -86,3 +86,20 @@
   color: #888;
   font-style: italic;
 }
+
+.job-desc {
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 8px;
+
+  /* 🔥 FIXES OVERFLOW */
+  white-space: pre-wrap;      /* preserves formatting + wraps */
+  word-wrap: break-word;      /* legacy support */
+  overflow-wrap: break-word;  /* modern browsers */
+
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.5;
+}

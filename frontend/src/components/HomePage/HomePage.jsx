@@ -13,11 +13,13 @@ import {
 } from "recharts";
 import { BarChart3 } from "lucide-react";
 import "./HomePage.css";
+import { useNavigate } from "react-router-dom";
 
 const HomePage = () => {
   const [trainingStats, setTrainingStats] = useState(null);
   const [distributionData, setDistributionData] = useState([]);
   const [modelMetrics, setModelMetrics] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetch("http://localhost:5000/api/metrics")
@@ -124,6 +126,15 @@ const HomePage = () => {
             </ResponsiveContainer>
           </div>
         </div>
+        <div className="analyze-btn-wrapper">
+  <button
+    className="analyze-btn"
+    onClick={() => navigate("/analyze")}
+  >
+    Analyze Job Postings
+  </button>
+</div>
+
       </div>
     </div>
   );

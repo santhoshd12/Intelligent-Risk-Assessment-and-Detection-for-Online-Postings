@@ -1,8 +1,21 @@
-import { useState } from "react";
+// src/components/AnalysisPage/AnalysisPage.jsx
+import { useState, useEffect } from "react";
+import { auth, db } from "../../firebaseConfig";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+  arrayUnion,
+  setDoc,
+  doc,
+} from "firebase/firestore";
 import ResultsPage from "../ResultPage/ResultsPage";
+import { useNavigate } from "react-router-dom";
 import "./AnalysisPage.css";
 
-const AnalysisPage = () => {
+const AnalysisPage = ({ user }) => {
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [jobText, setJobText] = useState("");
   const [jobLink, setJobLink] = useState("");
@@ -11,7 +24,44 @@ const AnalysisPage = () => {
   const [jobData, setJobData] = useState(null);
   const [showResultPage, setShowResultPage] = useState(false);
 
+  const navigate = useNavigate();
+
+  // ✅ Redirect if not logged in
+  useEffect(() => {
+    if (!user) {
+      navigate("/login");
+    }
+  }, [user, navigate]);
+
+  // ✅ Save search to Firestore (update existing doc or create new)
+  const saveSearchToFirestore = async (searchEntry) => {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where("email", "==", user.email));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+      // Update the first matching document
+      const userDoc = querySnapshot.docs[0].ref;
+      await updateDoc(userDoc, {
+        searches: arrayUnion(searchEntry),
+      });
+    } else {
+      // If no document exists, create a new one with UID as ID
+      await setDoc(doc(db, "users", user.uid), {
+        name: user.displayName || "",
+        email: user.email,
+        searches: [searchEntry],
+        createdAt: new Date(),
+      });
+    }
+  };
+
   const handleAnalyze = async () => {
+    if (!user) {
+      alert("Please login to analyze jobs.");
+      return;
+    }
+
     setLoading(true);
     setResult(null);
     setJobData(null);
@@ -27,7 +77,6 @@ const AnalysisPage = () => {
           return;
         }
 
-        // Split text: first line = title, rest = description
         const lines = jobText.trim().split("\n");
         const title = lines[0].trim();
         const description = lines.slice(1).join("\n").trim() || lines[0].trim();
@@ -40,6 +89,7 @@ const AnalysisPage = () => {
           setLoading(false);
           return;
         }
+
         payload = { url: jobLink };
         endpoint = "http://localhost:5000/api/fetch-and-predict";
       }
@@ -59,12 +109,17 @@ const AnalysisPage = () => {
         return;
       }
 
+      // ✅ Store result and temporal data
       setResult(data);
       setJobData({
         description: data.description || "N/A",
         title: data.title || "N/A",
-        temporal: data.temporal || null,
+        temporal: data.temporal || [],
       });
+
+      // ✅ Save search to Firestore
+      const searchEntry = selectedMethod === "description" ? jobText : jobLink;
+      await saveSearchToFirestore(searchEntry);
 
       setShowResultPage(true);
     } catch (err) {
@@ -84,6 +139,7 @@ const AnalysisPage = () => {
     setSelectedMethod(null);
   };
 
+  // ✅ Show Results Page if analysis is done
   if (showResultPage) {
     return (
       <ResultsPage
@@ -102,6 +158,7 @@ const AnalysisPage = () => {
           <p>Select how you want to provide the job details</p>
         </div>
 
+        {/* Selection Cards */}
         {!selectedMethod && (
           <div className="cards-container">
             <div
@@ -127,6 +184,7 @@ const AnalysisPage = () => {
           </div>
         )}
 
+        {/* Job Description Mode */}
         {selectedMethod === "description" && (
           <div className="analysis-box">
             <textarea
@@ -142,6 +200,7 @@ const AnalysisPage = () => {
           </div>
         )}
 
+        {/* Job Link Mode */}
         {selectedMethod === "link" && (
           <div className="analysis-box">
             <input

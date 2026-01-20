@@ -1,75 +1,99 @@
-/* Navbar wrapper */
+/* src/components/Navbar/Navbar.css */
+
 .navbar {
-    background-color: #ffffff;
-    border-bottom: 1px solid #e5e7eb;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    position: sticky;
-    top: 0;
-    z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1a1a2e;
+  padding: 12px 30px;
+  color: white;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+
+  position: sticky;   /* already present */
+  top: 0;             /* 🔥 REQUIRED */
+  z-index: 1000;      /* 🔥 stays above content */
+}
+
+
+.navbar a {
+  text-decoration: none;
+  color: #e0e0e0;
+  margin: 0 12px;
+  font-size: 16px;
+  transition: color 0.3s ease, transform 0.2s ease;
+}
+
+.navbar a:hover {
+  color: #00adb5;
+  transform: translateY(-1px);
+}
+
+.brand {
+  font-weight: bold;
+  font-size: 20px;
+  color: #00adb5 !important;
+  margin-right: 24px;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+}
+
+.auth-link {
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: background 0.3s ease;
+}
+
+.auth-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.auth-link.signup {
+  background: #00adb5;
+  color: white !important;
+  margin-left: 10px;
+}
+
+.auth-link.signup:hover {
+  background: #019ca4;
+}
+
+.logout-btn {
+  background: #ff4b5c;
+  color: white;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+  transition: background 0.3s ease;
+}
+
+.logout-btn:hover {
+  background: #e63946;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .navbar {
+    flex-direction: column;
+    align-items: flex-start;
   }
-  
-  /* Container */
-  .navbar-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    height: 64px;
+
+  .nav-left,
+  .nav-right {
+    margin: 6px 0;
   }
-  
-  /* Brand */
-  .navbar-brand {
-    display: flex;
-    align-items: center;
-    font-weight: 700;
+
+  .navbar a,
+  .logout-btn {
+    margin: 6px 0;
   }
-  
-  .navbar-icon {
-    height: 32px;
-    width: 32px;
-    color: #2563eb;
-    margin-right: 8px;
-  }
-  
-  .navbar-title {
-    font-size: 20px;
-    color: #1f2937;
-  }
-  
-  /* Links */
-  .navbar-links {
-    display: flex;
-    gap: 16px;
-  }
-  
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-size: 15px;
-    font-weight: 500;
-    color: #6b7280;
-    background: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  
-  .nav-link:hover {
-    color: #374151;
-  }
-  
-  .nav-link.active {
-    color: #2563eb;
-    background-color: #eff6ff;
-  }
-  
-  .nav-icon {
-    height: 16px;
-    width: 16px;
-  }
-  
+}
